@@ -8,7 +8,7 @@ import bayRing.utils   as utils
 
 class WaveformModel(cpnest.model.Model):
     
-    def __init__(self, t_NR, tM_start, tM_peak, wf_model, N_ds_modes, Kerr_modes, metadata, fit_metadata, qnm_cached, l_NR, m_NR, N_ds_tails=0, tail=0, tail_modes=None, quadratic_modes=None, const_params=None, KerrBinary_version = 'London2018', KerrBinary_amp_nc_version = 'bmrg-Jmrg', TEOB_template = 'RatExp', TEOB_merger_data = 1, TEOB_global_fit = 0, TEOB_NR_fit = 0, TEOB_qc_fit_type = None, sigmoid_flag=0, quadratic_fits=0, TEOB_quadratic_model=0, SEOB_modes_file='', NR_ID=None):
+    def __init__(self, t_NR, tM_start, tM_peak, wf_model, N_ds_modes, Kerr_modes, metadata, fit_metadata, qnm_cached, l_NR, m_NR, N_ds_tails=0, tail=0, tail_modes=None, quadratic_modes=None, const_params=None, KerrBinary_version = 'London2018', KerrBinary_amp_nc_version = 'bmrg-Jmrg', TEOB_template = 'RatExp', TEOB_merger_data = 1, TEOB_global_fit = 0, TEOB_NR_fit = 0, TEOB_qc_fit_type = None, sigmoid_flag=0, quadratic_fits=0, TEOB_quadratic_model=0, TEOB_quadratic_PT_phase=0, SEOB_modes_file='', NR_ID=None):
 
         self.t_NR                      = t_NR
         self.t_start                   = tM_start
@@ -36,6 +36,7 @@ class WaveformModel(cpnest.model.Model):
         self.sigmoid_flag              = sigmoid_flag
         self.quadratic_fits            = quadratic_fits
         self.TEOB_quadratic_model      = TEOB_quadratic_model
+        self.TEOB_quadratic_PT_phase   = TEOB_quadratic_PT_phase
         self.SEOB_modes_file           = SEOB_modes_file
         self.NR_ID                     = NR_ID
         self._SEOB_mode                = None
@@ -277,6 +278,10 @@ class WaveformModel(cpnest.model.Model):
 
         modes          = [(self.l_NR,self.m_NR)]
         merger_phases  = {(self.l_NR,self.m_NR): params['phi_mrg_{}{}'.format(self.l_NR,self.m_NR)]}
+        # phase of the (2,2) multipole for a fit of another multipole (fix-phi_mrg_22): reference of the late-time phase of the quadratic
+        # term with TEOB-quadratic-PT-phase (pyRing quadratic_PT_phase), and of a frozen quadratic model with the perturbative phase
+        if (self.l_NR, self.m_NR) != (2, 2) and 'phi_mrg_22' in fixed_params:
+            merger_phases[(2, 2)] = fixed_params['phi_mrg_22']
 
         nu = (self.metadata['m1']*self.metadata['m2'])/(self.metadata['m1']+self.metadata['m2'])**2
         development_fit = bool(self.TEOB_NR_fit or self.sigmoid_flag or self.quadratic_fits)
@@ -336,6 +341,7 @@ class WaveformModel(cpnest.model.Model):
         if(development_fit):
             amps, dphis, t_sigmoids, width_sigmoids = {}, {}, {}, {}
             quad_amps, quad_dphis, quad_t_sigmoids, quad_width_sigmoids = {}, {}, {}, {}
+            quad_dphis2 = {}
 
             for (l_ring, m_ring, n) in self.Kerr_modes:
                 linear_string = '{}{}{}'.format(l_ring, m_ring, n)
@@ -357,6 +363,7 @@ class WaveformModel(cpnest.model.Model):
                     quad_dphis[quad_term] = {}
                     quad_t_sigmoids[quad_term] = {}
                     quad_width_sigmoids[quad_term] = {}
+                    quad_dphis2[quad_term] = {}
 
                     for ((l,m,n),(l1,m1,n1),(l2,m2,n2)) in self.quadratic_modes[quad_term]:
                         quad_string = '{}_{}{}{}_{}{}{}_{}{}{}'.format(quad_term, l,m,n, l1,m1,n1, l2,m2,n2)
@@ -369,6 +376,8 @@ class WaveformModel(cpnest.model.Model):
 
                         quad_amps[quad_term][quad_key] = np.exp(quad_amp_value) * np.exp(1j*(quad_phi_value))
                         quad_dphis[quad_term][quad_key] = quad_dphi_value
+                        if(self.TEOB_quadratic_PT_phase):
+                            quad_dphis2[quad_term][quad_key] = utils.get_param_override(fixed_params,params,'dphi2_{}'.format(quad_string))
 
                         if(self.sigmoid_flag):
                             quad_t_sigmoids[quad_term][quad_key] = utils.get_param_override(fixed_params,params,'t_sigmoid_{}'.format(quad_string))
@@ -398,7 +407,8 @@ class WaveformModel(cpnest.model.Model):
                              quad_dphis          = quad_dphis                                       ,
                              quad_t_sigmoids     = quad_t_sigmoids                                  ,
                              quad_width_sigmoids = quad_width_sigmoids                              ,
-                             sigmoid_flag        = self.sigmoid_flag                                )
+                             sigmoid_flag        = self.sigmoid_flag                                ,
+                             **({'quad_dphis2': quad_dphis2, 'quadratic_PT_phase': 1} if self.TEOB_quadratic_PT_phase else {}))
 
         if(self.TEOB_quadratic_model):
             # Global model of the quadratic mode of Crescimbeni and Carullo, frozen in pyRing: only phi_mrg is free.

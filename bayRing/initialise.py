@@ -442,6 +442,7 @@ def read_config(Config):
         'sigmoid-flag'                     : 0            ,
         'quadratic-fits'                   : 0            ,
         'TEOB-quadratic-model'             : 0            ,
+        'TEOB-quadratic-PT-phase'          : 0            ,
         'SEOB-modes-file'                  : ''           ,
         },
 
@@ -668,6 +669,10 @@ def read_config(Config):
         if not(parameters['Model']['template']=='TEOBPM' and (parameters['NR-data']['l-NR'], parameters['NR-data']['m'])==(4,4)): raise ValueError("TEOB-quadratic-model requires the TEOBPM template and the (4,4) mode.")
         if not(parameters['Model']['TEOB-template']=='HypTan' and parameters['Model']['TEOB-global-fit']==1): raise ValueError("TEOB-quadratic-model requires TEOB-template = HypTan and TEOB-global-fit = 1.")
         if(parameters['Model']['TEOB-NR-fit'] or parameters['Model']['sigmoid-flag'] or parameters['Model']['quadratic-fits']): raise ValueError("TEOB-quadratic-model cannot be combined with TEOB-NR-fit, sigmoid-flag or quadratic-fits: every quantity of the quadratic mode is given by the global model.")
+    if(parameters['Model']['TEOB-quadratic-PT-phase']):
+        if not(parameters['Model']['template']=='TEOBPM' and (parameters['NR-data']['l-NR'], parameters['NR-data']['m'])==(4,4)): raise ValueError("TEOB-quadratic-PT-phase requires the TEOBPM template and the (4,4) mode.")
+        if not(parameters['Model']['TEOB-template']=='HypTan' and parameters['Model']['quadratic-fits'] and parameters['Model']['sigmoid-flag']): raise ValueError("TEOB-quadratic-PT-phase requires TEOB-template = HypTan, quadratic-fits = 1 and sigmoid-flag = 1.")
+        if not(Config.has_option('Priors', 'fix-phi_mrg_22')): raise ValueError("TEOB-quadratic-PT-phase requires the phase of the (2,2) multipole, fix-phi_mrg_22 in [Priors] (e.g. from a TEOBPM fit of the (2,2) mode of the same simulation).")
     if(parameters['Model']['template']=='SEOBNRv5HM'  ):
         if not((parameters['NR-data']['l-NR'], parameters['NR-data']['m']) in [(2,2), (2,1), (3,3), (3,2), (4,4), (4,3), (5,5)]): raise ValueError("The SEOBNRv5HM template is only available for the (l,m) modes (2,2), (2,1), (3,3), (3,2), (4,4), (4,3), (5,5)")
         
@@ -850,6 +855,12 @@ A dot is present at the end of each description line and is not to be intended a
 
         quadratic-fits                   Development flag to include in TEOBPM the quadratic terms of QQNM-modes, with their parameters (see QQNM-modes).              Default: 0.
 
+        TEOB-quadratic-PT-phase          Development flag (with quadratic-fits and sigmoid-flag, (4,4) mode, QQNM-modes = Px220x220): the late-time phase of the \
+                                         quadratic term is fixed by second-order perturbation theory, h_44 = R h_22^2 with h_22 the 220 component of the standard \
+                                         TEOBPM (2,2) multipole of phase phi_mrg_22 (fix-phi_mrg_22 in [Priors], required) and R the complex ratio of Khera, Ma, Yang \
+                                         at |chi_f| (pyRing TEOBPM quadratic_PT_phase=1). phi_<quad> is not used (fixed to 0); during the activation the phase of \
+                                         the term is phi_PT - dphi (1 - S) - dphi2 (1 - S)^2, with the new parameter dphi2_<quad>.                                      Default: 0.
+
         TEOB-qc-fit-type                 Development fit type. Available options: ['non-spinning', 'equal-mass'].                                                          Default: 'equal-mass'.
 
     *******************************************************
@@ -957,6 +968,10 @@ A dot is present at the end of each description line and is not to be intended a
                                 (It replaces the c4A sentinels with c1c4A_lm and tenv0_lm, which raise an error.)
         fix-phirel_<quad>       Fixed relative phase of a quadratic term with respect to TEOBPM: phi_<quad> = phirel - phi_mrg_lm, so that the
                                 relative phase (invariant under a rotation of the binary) is fixed and only phi_mrg_lm is free.
+        fix-phi_mrg_22          Phase of the (2,2) multipole for a fit of another multipole: required with TEOB-quadratic-PT-phase, which takes from it
+                                the late-time phase of the quadratic term (also passed to pyRing with TEOB-quadratic-model, for a frozen model with
+                                the perturbative phase).
+        dphi2_<quad>            With TEOB-quadratic-PT-phase: second phase term during the activation, -dphi2 (1 - S)^2.   Default bounds: [-2 pi, 2 pi].
         
     *******************************************************************
     * Parameters to be passed to the [Mismatch-PSD-settings] section. *

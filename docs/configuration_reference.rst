@@ -214,6 +214,12 @@ fixed values or minimization start values.
      - ``0``
      - Use the global model of the quadratic mode in the ``(4,4)`` multipole
        of TEOBPM, frozen in pyRing: only ``phi_mrg_44`` is sampled.
+   * - ``TEOB-quadratic-PT-phase``
+     - ``0``
+     - With ``quadratic-fits`` and ``sigmoid-flag`` in the ``(4,4)`` mode: the
+       late-time phase of the quadratic term is fixed by second-order
+       perturbation theory with respect to the ``(2,2)`` multipole of phase
+       ``fix-phi_mrg_22`` (required); adds ``dphi2_<quad>``.
    * - ``SEOB-modes-file``
      - empty string
      - Precomputed modes for the ``SEOBNRv5HM`` template; if empty, they are

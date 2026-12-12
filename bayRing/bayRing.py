@@ -200,6 +200,7 @@ def _run_single_start(Config, parameters, config_file):
                                                 sigmoid_flag              = parameters['Model']['sigmoid-flag']                    ,
                                                 quadratic_fits            = parameters['Model']['quadratic-fits']                  ,
                                                 TEOB_quadratic_model      = parameters['Model']['TEOB-quadratic-model']            ,
+                                                TEOB_quadratic_PT_phase   = parameters['Model']['TEOB-quadratic-PT-phase']         ,
                                                 SEOB_modes_file           = parameters['Model']['SEOB-modes-file']                 ,
                                                 NR_ID                     = parameters['NR-data']['ID']                            ,
                                                 )

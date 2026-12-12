@@ -434,6 +434,17 @@ optional additional terms:
        :math:`S\,e^{i\,\delta\phi\,S}`, with
        :math:`S=\frac{1}{2}[1+\tanh((\tau-t_{\rm sigmoid})/w_{\rm sigmoid})]`
        and :math:`\tau` measured from the peak of the multipole.
+   * - ``TEOB-quadratic-PT-phase = 1``
+     - With ``quadratic-fits`` and ``sigmoid-flag``, ``(4,4)`` mode and
+       ``QQNM-modes = Px220x220``: the late-time phase of the quadratic term is
+       the one of second-order perturbation theory, :math:`h_{44}=R\,h_{22}^2`,
+       with :math:`h_{22}` the ``220`` component of the standard TEOBPM
+       ``(2,2)`` multipole of phase ``fix-phi_mrg_22`` (required) and :math:`R`
+       the complex ratio of Khera, Ma and Yang at :math:`|\chi_f|` (pyRing
+       ``quadratic_PT_phase``). ``phi_<quad>`` is not used; during the
+       activation the phase of the term is
+       :math:`\phi_{\rm PT}-\delta\phi(1-S)-\delta\phi_2(1-S)^2`, with the new
+       parameter ``dphi2_<quad>`` (default bounds :math:`[-2\pi,2\pi]`).
 
 With a development fit, ``QNM-modes`` must be empty: additional linear Kerr
 modes are not available in the pyRing TEOBPM.
@@ -457,6 +468,10 @@ with a bound):
      - Fixed relative phase of a quadratic term with respect to TEOBPM:
        ``phi_<quad> = phirel - phi_mrg_lm``, so that only ``phi_mrg_lm`` is
        free.
+   * - ``fix-phi_mrg_22``
+     - Phase of the ``(2,2)`` multipole in a fit of another multipole: required
+       by ``TEOB-quadratic-PT-phase``, and passed to pyRing also with
+       ``TEOB-quadratic-model``.
 
 Example: the local fits of the ``(4,4)`` mode with the quadratic
 ``(2,2,0)x(2,2,0)`` mode of Crescimbeni and Carullo:

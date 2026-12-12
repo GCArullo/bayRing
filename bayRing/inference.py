@@ -680,6 +680,9 @@ def Dynamic_InferenceModel(base):
                 TEOB_mode_parameters = ['ln_A', 'phi', 'dphi']
                 if(self.sigmoid_flag):
                     TEOB_mode_parameters += ['t_sigmoid', 'width_sigmoid']
+                PT_phase = bool(getattr(self.wf_model, 'TEOB_quadratic_PT_phase', 0))
+                if(PT_phase):
+                    TEOB_mode_parameters += ['dphi2']
                 self.quadratic_modes = self.wf_model.quadratic_modes
 
                 default_bounds_TEOBPM = read_default_bounds(
@@ -688,9 +691,11 @@ def Dynamic_InferenceModel(base):
                     TEOB_development_fit=TEOB_development_fit,
                     TEOB_sigmoid=bool(self.sigmoid_flag),
                 )
+                if(PT_phase):
+                    default_bounds_TEOBPM['dphi2'] = [-twopi, twopi]
                 for name in default_bounds_TEOBPM.keys():
                     if(name in TEOB_mode_parameters and TEOB_development_fit):
-                        for (l_ring, m_ring, n) in self.Kerr_modes:
+                        for (l_ring, m_ring, n) in (self.Kerr_modes if name != 'dphi2' else []):
                             fullname = '{}_{}{}{}'.format(name, l_ring, m_ring, n)
                             try:
                                 self.fixed_params[fullname] = self.Config.getfloat("Priors",'fix-'+fullname)
@@ -703,6 +708,9 @@ def Dynamic_InferenceModel(base):
                             for quad_term in self.quadratic_modes:
                                 for ((l,m,n),(l1,m1,n1),(l2,m2,n2)) in self.quadratic_modes[quad_term]:
                                     fullname = '{}_{}_{}{}{}_{}{}{}_{}{}{}'.format(name, quad_term, l,m,n, l1,m1,n1, l2,m2,n2)
+                                    if(PT_phase and name == 'phi'):
+                                        self.fixed_params[fullname] = 0.0        # replaced by the perturbative late-time phase in pyRing
+                                        continue
                                     try:
                                         self.fixed_params[fullname] = self.Config.getfloat("Priors",'fix-'+fullname)
                                     except(configparser.NoOptionError):
@@ -739,6 +747,9 @@ def Dynamic_InferenceModel(base):
                         single_bounds = read_parameter_bounds(Config, configparser, 'A_asymptote', fullname, {'A_asymptote': [0.0, 2.0]})
                         self.names.append(fullname)
                         self.bounds.append(single_bounds)
+                # Phase of the (2,2) multipole for a fit of another multipole (TEOB-quadratic-PT-phase, or a frozen quadratic model with the perturbative phase).
+                if(lm != '22' and self.Config.has_option("Priors", 'fix-phi_mrg_22')):
+                    self.fixed_params['phi_mrg_22'] = self.Config.getfloat("Priors", 'fix-phi_mrg_22')
                 # Fixed relative phase of the quadratic terms (fix-phirel_<quad>: phi_<quad> = phirel - phi_mrg).
                 for option in self.Config.options("Priors"):
                     if option.startswith('fix-phirel_'):
