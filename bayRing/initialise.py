@@ -845,9 +845,8 @@ A dot is present at the end of each description line and is not to be intended a
                                          c3A_lm, c3p_lm, c4p_lm (and c2A_lm, c2p_lm for RatExp), passed to pyRing as local coefficients (global_fit = 0). \
                                          With HypTan, A_asymptote_lm can also be given in [Priors] (see below).                                                           Default: 0.
 
-        sigmoid-flag                     Development flag to activate the additional TEOBPM terms (QNM-modes, QQNM-modes with quadratic-fits) through sigmoids: \
-                                         each term is multiplied by S exp(i dphi S), with S = [1 + tanh((tau - t_sigmoid)/width_sigmoid)]/2 and tau [Mf] measured \
-                                         from the peak of the multipole.                                                                                                  Default: 0.
+        sigmoid-flag                     Development flag (with quadratic-fits): the quadratic term is activated by a sigmoid, S exp(i dphi S), with \
+                                         S = [1 + tanh((tau - t_sigmoid)/width_sigmoid)]/2 and tau [Mf] measured from the peak of the multipole.                      Default: 0.
 
         TEOB-quadratic-model             Flag to use, in the (4,4) mode of TEOBPM, the global model of the quadratic (2,2,0)x(2,2,0) mode of Crescimbeni and Carullo, \
                                          frozen in pyRing (TEOBPM quadratic_model=1): every quantity of the multipole is given by its global fit and only phi_mrg_44 \
@@ -858,8 +857,9 @@ A dot is present at the end of each description line and is not to be intended a
         TEOB-quadratic-PT-phase          Development flag (with quadratic-fits and sigmoid-flag, (4,4) mode, QQNM-modes = Px220x220): the late-time phase of the \
                                          quadratic term is fixed by second-order perturbation theory, h_44 = R h_22^2 with h_22 the 220 component of the standard \
                                          TEOBPM (2,2) multipole of phase phi_mrg_22 (fix-phi_mrg_22 in [Priors], required) and R the complex ratio of Khera, Ma, Yang \
-                                         at |chi_f| (pyRing TEOBPM quadratic_PT_phase=1). phi_<quad> is not used (fixed to 0); during the activation the phase of \
-                                         the term is phi_PT - dphi (1 - S) - dphi2 (1 - S)^2, with the new parameter dphi2_<quad>.                                      Default: 0.
+                                         at |chi_f|. phi_<quad> is not used (fixed to 0), dphi2_<quad> must be fixed to 0. These are the quadratic mode of pyRing \
+                                         (TEOBPM quadratic_model=1), with its parameters ln_A, t_sigmoid, width_sigmoid, dphi of the term, c3p_44 and A_asymptote_44 \
+                                         given by bayRing (calibration of the model); the other quadratic terms are not available in pyRing.                          Default: 0.
 
         TEOB-qc-fit-type                 Development fit type. Available options: ['non-spinning', 'equal-mass'].                                                          Default: 'equal-mass'.
 

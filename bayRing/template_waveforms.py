@@ -339,52 +339,31 @@ class WaveformModel(cpnest.model.Model):
         ecc_par = template_index
 
         if(development_fit):
-            amps, dphis, t_sigmoids, width_sigmoids = {}, {}, {}, {}
-            quad_amps, quad_dphis, quad_t_sigmoids, quad_width_sigmoids = {}, {}, {}, {}
-            quad_dphis2 = {}
-
-            for (l_ring, m_ring, n) in self.Kerr_modes:
-                linear_string = '{}{}{}'.format(l_ring, m_ring, n)
-                amp_value = utils.get_param_override(fixed_params,params,'ln_A_{}'.format(linear_string))
-                phi_value = utils.get_param_override(fixed_params,params,'phi_{}'.format(linear_string))
-                dphi_value = utils.get_param_override(fixed_params,params,'dphi_{}'.format(linear_string))
-
-                mode_key = (2, l_ring, m_ring, n)
-                amps[mode_key] = np.exp(amp_value) * np.exp(1j*(phi_value))
-                dphis[mode_key] = dphi_value
-
-                if(self.sigmoid_flag):
-                    t_sigmoids[mode_key] = utils.get_param_override(fixed_params,params,'t_sigmoid_{}'.format(linear_string))
-                    width_sigmoids[mode_key] = utils.get_param_override(fixed_params,params,'width_sigmoid_{}'.format(linear_string))
-
-            if(self.quadratic_fits and self.quadratic_modes is not None):
-                for quad_term in self.quadratic_modes:
-                    quad_amps[quad_term] = {}
-                    quad_dphis[quad_term] = {}
-                    quad_t_sigmoids[quad_term] = {}
-                    quad_width_sigmoids[quad_term] = {}
-                    quad_dphis2[quad_term] = {}
-
-                    for ((l,m,n),(l1,m1,n1),(l2,m2,n2)) in self.quadratic_modes[quad_term]:
-                        quad_string = '{}_{}{}{}_{}{}{}_{}{}{}'.format(quad_term, l,m,n, l1,m1,n1, l2,m2,n2)
-                        quad_key = ((2,l,m,n),(2,l1,m1,n1),(2,l2,m2,n2))
-
-                        quad_amp_value = utils.get_param_override(fixed_params,params,'ln_A_{}'.format(quad_string))
-                        quad_phi_value = utils.get_param_override(fixed_params,params,'phi_{}'.format(quad_string))
-                        quad_phi_value = self._relative_quad_phase(fixed_params, params, quad_string, quad_phi_value)
-                        quad_dphi_value = utils.get_param_override(fixed_params,params,'dphi_{}'.format(quad_string))
-
-                        quad_amps[quad_term][quad_key] = np.exp(quad_amp_value) * np.exp(1j*(quad_phi_value))
-                        quad_dphis[quad_term][quad_key] = quad_dphi_value
-                        if(self.TEOB_quadratic_PT_phase):
-                            quad_dphis2[quad_term][quad_key] = utils.get_param_override(fixed_params,params,'dphi2_{}'.format(quad_string))
-
-                        if(self.sigmoid_flag):
-                            quad_t_sigmoids[quad_term][quad_key] = utils.get_param_override(fixed_params,params,'t_sigmoid_{}'.format(quad_string))
-                            quad_width_sigmoids[quad_term][quad_key] = utils.get_param_override(fixed_params,params,'width_sigmoid_{}'.format(quad_string))
-
-            if(amps):
+            if(self.Kerr_modes):
                 raise ValueError("TEOBPM: additional linear Kerr modes (QNM-modes with a development fit) are no longer available in the pyRing TEOBPM.")
+
+            # Quadratic mode with free or fixed parameters (calibration of the model): pyRing TEOBPM with quadratic_model=1, the values of the
+            # parameters given in NR_fit_coeffs[(4,4)].  pyRing implements only the (2,2,0)x(2,2,0) term of the (4,4) multipole, with the
+            # sigmoid activation and the late-time phase of perturbation theory.
+            quadratic = bool(self.quadratic_fits and self.quadratic_modes)
+            if(quadratic):
+                terms = [(quad_term, mode) for quad_term in self.quadratic_modes for mode in self.quadratic_modes[quad_term]]
+                if not((self.l_NR, self.m_NR) == (4, 4) and terms == [('sum', ((4,4,0),(2,2,0),(2,2,0)))]):
+                    raise ValueError("TEOBPM: the quadratic mode of pyRing is the (2,2,0)x(2,2,0) term of the (4,4) multipole (QQNM-modes = Px220x220).")
+                if not(self.sigmoid_flag and self.TEOB_quadratic_PT_phase):
+                    raise ValueError("TEOBPM: the quadratic mode of pyRing has the sigmoid activation and the late-time phase of perturbation theory: set sigmoid-flag = 1 and TEOB-quadratic-PT-phase = 1.")
+                quad_string = 'sum_440_220_220'
+                if(utils.get_param_override(fixed_params,params,'dphi2_{}'.format(quad_string)) != 0.0):
+                    raise ValueError("TEOBPM: dphi2_{} is no longer available in the pyRing TEOBPM: fix it to 0.".format(quad_string))
+                for coefficient in ('c3A', 'c4p'):
+                    if(NR_fit_coeffs[(4,4)].get(coefficient, 0.0) != 0.0):
+                        raise ValueError("TEOBPM: with the quadratic mode {}_44 is 0 in pyRing: fix it to 0.".format(coefficient))
+                NR_fit_coeffs[(4,4)].update({
+                    'A_quadratic_over_nu': np.exp(utils.get_param_override(fixed_params,params,'ln_A_{}'.format(quad_string))),
+                    't_sigmoid'          : utils.get_param_override(fixed_params,params,'t_sigmoid_{}'.format(quad_string))    ,
+                    'width_sigmoid'      : utils.get_param_override(fixed_params,params,'width_sigmoid_{}'.format(quad_string)),
+                    'dphi'               : utils.get_param_override(fixed_params,params,'dphi_{}'.format(quad_string))         ,
+                    })
 
             # Local NR-calibrated coefficients (TEOB-NR-fit=1) are used by pyRing only with global_fit=0.
             return wf.TEOBPM(self.t_peak                  ,
@@ -398,17 +377,12 @@ class WaveformModel(cpnest.model.Model):
                              0.0                          , # orbital phase, dummy with geom=1
                              modes                        ,
                              TGR_parameters               ,
-                             geom                = 1                                                ,
-                             template            = self.TEOB_template                               ,
-                             merger_data         = self.TEOB_merger_data                            ,
-                             global_fit          = int(bool(self.TEOB_global_fit) and not(self.TEOB_NR_fit)),
-                             NR_fit_coeffs       = NR_fit_coeffs                                    ,
-                             quad_amps           = quad_amps                                        ,
-                             quad_dphis          = quad_dphis                                       ,
-                             quad_t_sigmoids     = quad_t_sigmoids                                  ,
-                             quad_width_sigmoids = quad_width_sigmoids                              ,
-                             sigmoid_flag        = self.sigmoid_flag                                ,
-                             **({'quad_dphis2': quad_dphis2, 'quadratic_PT_phase': 1} if self.TEOB_quadratic_PT_phase else {}))
+                             geom            = 1                                                ,
+                             template        = self.TEOB_template                               ,
+                             merger_data     = self.TEOB_merger_data                            ,
+                             global_fit      = int(bool(self.TEOB_global_fit) and not(self.TEOB_NR_fit)),
+                             NR_fit_coeffs   = NR_fit_coeffs                                    ,
+                             quadratic_model = int(quadratic)                                   )
 
         if(self.TEOB_quadratic_model):
             # Global model of the quadratic mode of Crescimbeni and Carullo, frozen in pyRing: only phi_mrg is free.
