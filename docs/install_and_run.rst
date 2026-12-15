@@ -8,12 +8,12 @@ need local edits.
 Developer Installation
 ~~~~~~~~~~~~~~~~~~~~~~
 
-Clone the `bayRing repository <https://github.com/GCArullo/bayRing>`_ and
+Clone the `bayRing repository <https://github.com/RingdownHub/bayRing>`_ and
 expose its location through ``BAYRING_PREFIX``:
 
 .. code-block:: bash
 
-   git clone https://github.com/GCArullo/bayRing.git
+   git clone https://github.com/RingdownHub/bayRing.git
    cd bayRing
    export BAYRING_PREFIX=$PWD
 

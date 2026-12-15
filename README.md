@@ -16,4 +16,4 @@ Relies on [pyRing](https://git.ligo.org/lscsoft/pyring) for waveform interfacing
 
 # Documentation
 
-The documentation can be found at [https://gcarullo.github.io/bayRing/](https://gcarullo.github.io/bayRing/).
+The documentation can be found at [https://ringdownhub.github.io/bayRing/](https://ringdownhub.github.io/bayRing/).

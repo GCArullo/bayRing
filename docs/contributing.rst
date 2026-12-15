@@ -18,7 +18,7 @@ Use an editable source install:
 
 .. code-block:: bash
 
-   git clone https://github.com/GCArullo/bayRing.git
+   git clone https://github.com/RingdownHub/bayRing.git
    cd bayRing
    export BAYRING_PREFIX=$PWD
    pip install -r requirements.txt

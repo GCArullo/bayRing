@@ -31,7 +31,7 @@ Zenodo release:
      version      = {1.0.0},
      doi          = {10.5281/zenodo.8284026},
      url          = {https://doi.org/10.5281/zenodo.8284026},
-     howpublished = "\href{https://github.com/GCArullo/bayRing}{github.com/GCArullo/bayRing}",
+     howpublished = "\href{https://github.com/RingdownHub/bayRing}{github.com/RingdownHub/bayRing}",
    }
 
 Publications Using ``bayRing``
